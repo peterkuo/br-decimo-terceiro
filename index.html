@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Brazil 13th Salary Calculator (13º Salário) — calculates 1st instalment (Nov 50% gross), 2nd instalment (Dec minus full progressive INSS &amp; IRRF), and months-worked proration offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BR 13º Salário Calculator">
+  <meta property="og:description" content="Calculate Brazil 13º Salário 1st (Nov) &amp; 2nd (Dec) net instalments with 2025–2026 INSS, IRRF, Lei 15.270 redutor, and months-worked proration offline.">
+  <title>BR 13º Salário Calculator</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">BR 13º Salário</strong>
+          <span class="region-badge" data-text="regionBadge">BR Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Total net 13th salary</span>
+        <span id="statusPill" class="status-pill" data-status="reduced">Lei 15.270 Redutor</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalNetValue" dir="ltr">R$ 0,00</output>
+        <span id="effectiveDedBadge" class="sub-metric num"></span>
+      </div>
+      <div class="split-grid">
+        <div class="split-box split-nov">
+          <span class="split-label" data-text="firstLabel">1st Instalment (by Nov 30)</span>
+          <strong id="firstInstallmentValue" class="num" dir="ltr">R$ 0,00</strong>
+          <small data-text="firstNote">50% gross · No tax deductions</small>
+        </div>
+        <div class="split-box split-dec">
+          <span class="split-label" data-text="secondLabel">2nd Instalment (by Dec 20)</span>
+          <strong id="secondInstallmentValue" class="num accent-text" dir="ltr">R$ 0,00</strong>
+          <small data-text="secondNote">50% − full INSS &amp; IRRF</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="salary" class="label" data-text="salaryLabel">Monthly gross salary (BRL)</label>
+        <div class="stepper">
+          <button id="salaryDown" type="button" aria-label="-250">−250</button>
+          <input id="salary" type="number" inputmode="decimal" min="0" max="1000000" step="50" value="5500">
+          <button id="salaryUp" type="button" aria-label="+250">+250</button>
+        </div>
+        <input id="salaryRange" type="range" min="1621" max="20000" step="50" value="5500" aria-label="Monthly gross salary slider">
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="months" class="label" data-text="monthsLabel">Months worked in year (1–12 avos)</label>
+          <div class="stepper">
+            <button id="monthsDown" type="button" aria-label="-1">−1</button>
+            <input id="months" type="number" inputmode="numeric" min="1" max="12" step="1" value="12">
+            <button id="monthsUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="monthsRange" type="range" min="1" max="12" step="1" value="12" aria-label="Months worked slider">
+          <small id="proratedNote" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="dependents" class="label" data-text="dependentsLabel">IRRF dependents</label>
+          <div class="stepper">
+            <button id="depDown" type="button" aria-label="-1">−1</button>
+            <input id="dependents" type="number" inputmode="numeric" min="0" max="15" step="1" value="0">
+            <button id="depUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <small class="muted" data-text="dependentsNote">R$ 189.59/dep vs. R$ 607.20 simplified</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">13th Salary Split Breakdown</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-first"></i><span data-text="legendFirst">1st (Nov)</span></span>
+          <span class="leg-item"><i class="swatch swatch-second"></i><span data-text="legendSecond">2nd (Dec)</span></span>
+          <span class="leg-item"><i class="swatch swatch-inss"></i><span data-text="legendInss">INSS</span></span>
+          <span class="leg-item"><i class="swatch swatch-irrf"></i><span data-text="legendIrrf">IRRF</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="splitSvg" viewBox="0 0 640 44" role="img" aria-label="13th salary net and tax split bar"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdGrossLabel">Gross 13th (12/12)</span>
+          <strong id="bdGross" class="num" dir="ltr">R$ 0,00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdInss">INSS (progressive)</span>
+          <strong id="bdInss" class="num warn-text" dir="ltr">−R$ 0,00</strong>
+          <small id="bdInssSub" class="muted num"></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdIrrf">IRRF (exclusive)</span>
+          <strong id="bdIrrf" class="num danger-text" dir="ltr">−R$ 0,00</strong>
+          <small id="bdIrrfSub" class="muted num"></small>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNet">Total net</span>
+          <strong id="bdNet" class="num accent-text" dir="ltr">R$ 0,00</strong>
+          <small id="bdNetSub" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="ruleHeading">Tax Table Year</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-rule-year="2026" data-text="rule2026">2026 · INSS min R$ 1,621 + IRRF exempt ≤ R$ 5k</button>
+        <button type="button" class="rule-btn" data-rule-year="2025" data-text="rule2025">2025 · INSS min R$ 1,518 + IRRF May–Dec 2025</button>
+      </div>
+      <p data-text="ruleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="br-decimo-terceiro.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=br-decimo-terceiro&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
