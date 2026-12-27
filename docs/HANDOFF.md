@@ -47,3 +47,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs br-decimo-terceiro
 ## 已知限制與下一步
 - 實務薪資若含浮動加班費／佣金平均（médias de horas extras / comissões）、法院裁定扶養費（pensão alimentícia）或特殊工會條款，會與標準 CLT 月薪試算略有差異。
 - 待 GH 發布員統一建倉推送並投遞 `directory-queue`（標註 `data-region="BR"` 與 `Beta`）；日後轉正前須通過 5 角色黑盒假人驗貨（Persona QA）並依正式版規範評估補齊 18 語系。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T00:44:25.201Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/br-decimo-terceiro（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/br-decimo-terceiro/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs br-decimo-terceiro --sync --queue` 投遞至 `webApps` 待合批收錄。
