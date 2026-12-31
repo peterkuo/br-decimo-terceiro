@@ -57,3 +57,36 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs br-decimo-terceiro
 - **公關佇列**：已透過 `publish-app.mjs br-decimo-terceiro --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 BR-DECIMO-TERCEIRO-P1-001 salary 與 salaryRange 以合法欄位值對齊，維持原步距 50，原例 35000 往左一步及反向、上下界與恢復。 未改公式。未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、9 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/br-decimo-terceiro.json。未提交、發布或獨立驗收。
+
+## v003 A 軌 `calculator-kit` 同位取代紀錄（2027-01-01）
+
+- **R0 雙核確認**：`node tools/check-law-spec.mjs br-decimo-terceiro --require-r0-verified` → `ok: true`（`R0-VERIFIED`，2 官方來源、5 獨立手算、2 筆稽核紀錄）。
+- **單引擎換代**：由 `tools/calculator-kit/descriptor.json`＋`tools/oracles/index.json` 編譯產出 `calc-kit.js`、`calc-descriptor.js`、lockfile、runtime、R230 `batch-profile.json`／`batch-probes.mjs`（共 16 檔，100% 位元組一致）。`calc.js` 改為零重複常數之單引擎轉接層，完整導出 `LAW_META`（`reviewDue: 2027-01-15`）與相容 `DecimoCalc` API（含 `brDecimoTerceiroCalc`）。
+- **Parity Matrix（零功能閹割）**：
+  - 身分／PWA（`br-decimo-terceiro`、`scope: "./"`、`start_url: "./"`、`data-region="BR"`、`v003 · Beta by TaiOne`）：`preserved`
+  - 2026 / 2025 雙年度 INSS 累進四級與 IRRF 累進／簡化扣除（R$ 607,20）vs 法定扣除（INSS＋R$ 189,59/撫養人）擇優與 Lei 15.270 Redutor：`preserved`（改用 exact BigInt `HALF_UP`）
+  - 9 筆舊版 JS 浮點 ULP 捨入誤差（月薪 > R$ 570k，如 `571989.58` × 9/12 原 `428992.18` → 正確 `428992.19`）：`corrected`
+  - 按月比例（1–12 avos）、純內聯 SVG 四色堆疊條、複製摘要、Reset + Undo Toast、語系 `pt`/`en`、`#language`/`#share`/`#moreApps` 位置、`syncAmountRange`（`BR-DECIMO-TERCEIRO-P1-001`）：`preserved`
+  - `LAW_META.reviewDue`（`2027-01-15`）非阻擋警示條 `#reviewNotice`：`improved`
+  - 儲存鍵 `br-decimo-terceiro.state.v1` → `br-decimo-terceiro.state.v2` 無損遷移、保留毀損／未來版本 `v2`、雙向回退鏡像：`improved`
+- **開放證據備註（R274）**：`BR.IRRF.rounding.2026`（`tax-BR-law`）目前仍保留「分項 `HALF_UP` vs 末捨」待官方明文確認；本次依現行 `br-decimo-terceiro` 既有語意忠實轉為 exact BigInt（未擅改規則、未修改 `webapp-kit`）。
+- **三方對拍、變形、突變與遷移演練**：
+  - 10,000 組三方對拍（舊引擎 × 新引擎 × 獨立純 BigInt Oracle）：`9,991` 雙引擎完全一致、`9` 筆舊版 IEEE-754 ULP 誤差由新引擎修正、`10,000/10,000` 通過獨立 Oracle、`50,000/50,000` 守恆性質全過、`0` 退步、`0` 未決差異。
+  - 單調性變形測試：PASS；9/9 故意破壞突變攔截：PASS；`v1 <-> v2` 雙向回退與毀損/未來版本保留演練：PASS。
+- **全套閘門結果**：
+  - `node tools/prepare-preview.mjs`：`Preview v003`（`offline.html` 已重建同步）
+  - `node --test tools/verify.mjs`：**22/22 PASS**
+  - `node tools/verify-calc-app.mjs br-decimo-terceiro --require-law-spec --smoke`：**ok: true**（`oracleCount: 17`、`r230Checks: 7`、`stability-lint --strict`: **0 error(s), 0 warn(s), 1 info**、`stability-smoke`: **8/8 gates**）
+- **雙端截圖自評（評審團 2.1，Chrome 隔離無頭實拍，0 console/page errors）**：
+  - 桌機 `1280×800`：零溢位、頂列 `44px`、`#language`/`#share`/`#moreApps` 歸位彈窗、2025/2026 切換正常（`R$ 4.483,61` ↔ `R$ 4.738,02`）、`35000` 滑桿錨點往返與 Reset+Undo 正常、即時 `v1 -> v2` 遷移正常（`R$ 3.631,40`）。
+  - 手機 `390×844`（`pt` 及 `file://offline.html`）：頂列 `44px`（≤ 56px）、零水平溢位、按鈕全數 ≥ 44×44px、首屏完整呈現淨額＋兩期實領＋三大輸入。
+  - **綜合自評分**：**93 / 100（0 P0 / 0 P1，含 R203 最短路徑，優於前次 91/100）**；輕微已知點：桌機 `1280×800` 下方明細四格在 `800px` 折線下約 170px，以及 UI 顯示百分比 `.toFixed(1)` 在 `13.85%` 呈 `13.8%`（引擎內部 `1385` 正確）。
+- **發布狀態**：`v003` 已完成本機提交、`git push origin main` 與 `publish-app.mjs br-decimo-terceiro --sync --queue` 投遞 `directory-queue`。

@@ -1,0 +1,766 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "br-decimo-terceiro",
+  "cases": [
+    {
+      "id": "BR-13-LAW-CASE1-4000-12M",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "LAW-SPEC-Case-1"
+      ],
+      "input": {
+        "monthlyGross": "4000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "400000",
+        "firstInstallment": "200000",
+        "inss": "36860",
+        "irrf": "0",
+        "secondInstallment": "163140",
+        "totalNet": "363140",
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "gross13th = round2(4000.00 * 12 / 12) = 4000.00",
+        "1st installment = round2(4000.00 * 0.50) = 2000.00 (zero INSS/IRRF per Lei 4.749/1965)",
+        "INSS 2026 = round2(1621*0.075 + 1281.84*0.09 + 1097.16*0.12) = round2(121.575 + 115.3656 + 131.6592) = round2(368.5998) = 368.60",
+        "Simplified 607.20 > legal 368.60 -> base = 3392.80 -> IRRF pre = round2(3392.80*0.15 - 394.16) = 114.76",
+        "Lei 15.270 redutor (gross <= 5000) = min(114.76, 312.89) = 114.76 -> IRRF = 0.00",
+        "2nd installment = 4000.00 - 2000.00 - 368.60 - 0.00 = 1631.40; totalNet = 3631.40"
+      ]
+    },
+    {
+      "id": "BR-13-LAW-CASE2-3600-6M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "LAW-SPEC-Case-2"
+      ],
+      "input": {
+        "monthlyGross": "3600.00",
+        "monthsWorked": "6",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "180000",
+        "firstInstallment": "90000",
+        "inss": "13769",
+        "irrf": "0",
+        "secondInstallment": "76231",
+        "totalNet": "166231",
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "gross13th = round2(3600.00 * 6 / 12) = 1800.00",
+        "1st installment = 900.00",
+        "INSS 2026 = round2(1621*0.075 + 179*0.09) = round2(121.575 + 16.11) = round2(137.685) = 137.69",
+        "IRRF base = 1800.00 - 607.20 = 1192.80 <= 2428.80 -> IRRF = 0.00",
+        "2nd installment = 1800.00 - 900.00 - 137.69 = 762.31; totalNet = 1662.31"
+      ]
+    },
+    {
+      "id": "BR-13-LAW-CASE3-MINWAGE-1621-12M",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2",
+        "LAW-SPEC-Case-3"
+      ],
+      "input": {
+        "monthlyGross": "1621.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "162100",
+        "firstInstallment": "81050",
+        "inss": "12158",
+        "irrf": "0",
+        "secondInstallment": "68892",
+        "totalNet": "149942",
+        "inssCeilingHit": false,
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "2026 minimum wage R$ 1,621.00, 12/12 avos -> gross13th = 1621.00",
+        "1st installment = 810.50",
+        "INSS = round2(1621.00 * 0.075) = round2(121.575) = 121.58 (HALF_UP)",
+        "IRRF base = 1621.00 - 607.20 = 1013.80 <= 2428.80 -> IRRF = 0.00",
+        "2nd installment = 1621.00 - 810.50 - 121.58 = 688.92; totalNet = 1499.42"
+      ]
+    },
+    {
+      "id": "BR-13-LAW-CASE4-5000-EXEMPT-CEILING",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2",
+        "LAW-SPEC-Case-4"
+      ],
+      "input": {
+        "monthlyGross": "5000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "500000",
+        "firstInstallment": "250000",
+        "inss": "50151",
+        "irrfBeforeRedutor": "31289",
+        "irrfRedutor": "31289",
+        "irrf": "0",
+        "secondInstallment": "199849",
+        "totalNet": "449849",
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "gross13th = 5000.00, 1st installment = 2500.00",
+        "INSS 2026 = round2(121.575 + 115.3656 + 174.1716 + 645.73*0.14) = round2(501.5144) = 501.51",
+        "Simplified 607.20 > legal 501.51 -> base = 4392.80 -> IRRF pre = round2(4392.80*0.225 - 675.49) = 312.89",
+        "Lei 15.270 redutor (gross <= 5000) = min(312.89, 312.89) = 312.89 -> IRRF = 0.00",
+        "2nd installment = 5000.00 - 2500.00 - 501.51 = 1998.49; totalNet = 4498.49"
+      ]
+    },
+    {
+      "id": "BR-13-LAW-CASE5-10000-INSS-CAP",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2",
+        "LAW-SPEC-Case-5"
+      ],
+      "input": {
+        "monthlyGross": "10000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "1000000",
+        "firstInstallment": "500000",
+        "inss": "98809",
+        "inssCeilingHit": true,
+        "usedSimplified": false,
+        "irrfBase": "901191",
+        "irrfRedutor": "0",
+        "irrf": "156955",
+        "secondInstallment": "244236",
+        "totalNet": "744236",
+        "irrfStatus": "standard"
+      },
+      "derivation": [
+        "gross13th = 10000.00 > INSS ceiling 8475.55 -> INSS capped at 988.09",
+        "Legal 988.09 > simplified 607.20 -> base = 9011.91",
+        "IRRF = round2(9011.91*0.275 - 908.73) = round2(2478.27525 - 908.73) = round2(1569.54525) = 1569.55",
+        "gross > 7350 -> redutor = 0",
+        "2nd installment = 10000.00 - 5000.00 - 988.09 - 1569.55 = 2442.36; totalNet = 7442.36"
+      ]
+    },
+    {
+      "id": "BR-13-DEFAULT-5500-REDUTOR-2026",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "br-decimo-terceiro/tools/verify.mjs"
+      ],
+      "input": {
+        "monthlyGross": "5500.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "550000",
+        "firstInstallment": "275000",
+        "inss": "57151",
+        "usedSimplified": true,
+        "irrfBeforeRedutor": "43679",
+        "irrfRedutor": "24632",
+        "irrf": "19047",
+        "secondInstallment": "198802",
+        "totalNet": "473802",
+        "totalDeductionPct": "1385",
+        "netSharePct": "8615",
+        "irrfStatus": "reduced"
+      },
+      "derivation": [
+        "gross13th = 5500.00, 1st = 2750.00",
+        "INSS = round2(411.1122 + 1145.73*0.14) = round2(571.5144) = 571.51",
+        "Simplified 607.20 > 571.51 -> base = 4892.80 -> IRRF pre = round2(4892.80*0.275 - 908.73) = 436.79",
+        "Redutor = round2(978.62 - 0.133145*5500) = round2(978.62 - 732.2975) = round2(246.3225) = 246.32",
+        "IRRF = 436.79 - 246.32 = 190.47; 2nd = 5500 - 2750 - 571.51 - 190.47 = 1988.02; net = 4738.02"
+      ]
+    },
+    {
+      "id": "BR-13-2026-DEPENDENTS-5500-2DEP",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "monthlyGross": "5500.00",
+        "monthsWorked": "12",
+        "dependents": "2"
+      },
+      "expected": {
+        "inss": "57151",
+        "legalDeductions": "95069",
+        "usedSimplified": false,
+        "irrfBase": "454931",
+        "irrfBeforeRedutor": "34810",
+        "irrfRedutor": "24632",
+        "irrf": "10178",
+        "secondInstallment": "207671",
+        "totalNet": "482671",
+        "irrfStatus": "reduced"
+      },
+      "derivation": [
+        "Legal deductions = INSS 571.51 + 2 * 189.59 = 950.69 > simplified 607.20",
+        "IRRF base = 5500.00 - 950.69 = 4549.31 (22.5% tier, deduct 675.49)",
+        "IRRF pre = round2(4549.31*0.225 - 675.49) = round2(348.10475) = 348.10",
+        "Redutor = 246.32 -> IRRF = 101.78; 2nd = 2076.71; totalNet = 4826.71"
+      ]
+    },
+    {
+      "id": "BR-13-2026-REDUTOR-5000-06",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2",
+        "BR.IRRF.rounding.2026"
+      ],
+      "input": {
+        "monthlyGross": "5000.06",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "inss": "50152",
+        "irrfBase": "439286",
+        "irrfBeforeRedutor": "31290",
+        "irrfRedutor": "31289",
+        "irrf": "1",
+        "secondInstallment": "199850",
+        "totalNet": "449853",
+        "irrfStatus": "reduced"
+      },
+      "derivation": [
+        "INSS = round2(501.5144 + 0.06*0.14) = round2(501.5228) = 501.52",
+        "IRRF base = 5000.06 - 607.20 = 4392.86 -> IRRF pre = round2(4392.86*0.225 - 675.49) = round2(312.9035) = 312.90",
+        "Redutor = round2(978.62 - 0.133145*5000.06) = round2(312.8870113) = 312.89",
+        "Per-step HALF_UP IRRF = 312.90 - 312.89 = 0.01 (note BR.IRRF.rounding.2026 records end-rounding alternative 0.02)"
+      ]
+    },
+    {
+      "id": "BR-13-2026-REDUTOR-7000-HALF",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2",
+        "BR.IRRF.rounding.2026"
+      ],
+      "input": {
+        "monthlyGross": "7000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "inss": "78151",
+        "usedSimplified": false,
+        "irrfBase": "621849",
+        "irrfBeforeRedutor": "80135",
+        "irrfRedutor": "4661",
+        "irrf": "75474",
+        "secondInstallment": "196375",
+        "totalNet": "546375",
+        "irrfStatus": "reduced"
+      },
+      "derivation": [
+        "INSS = round2(411.1122 + 2645.73*0.14) = round2(781.5144) = 781.51",
+        "Legal 781.51 > simplified 607.20 -> base = 6218.49",
+        "IRRF pre = round2(6218.49*0.275 - 908.73) = round2(801.35475) = 801.35",
+        "Redutor = round2(978.62 - 0.133145*7000) = round2(46.605) = 46.61 (exact HALF_UP)",
+        "IRRF = 801.35 - 46.61 = 754.74; 2nd = 7000 - 3500 - 781.51 - 754.74 = 1963.75"
+      ]
+    },
+    {
+      "id": "BR-13-2026-REDUTOR-7350-ZERO",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "monthlyGross": "7350.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "inss": "83051",
+        "irrfBeforeRedutor": "88413",
+        "irrfRedutor": "0",
+        "irrf": "88413",
+        "secondInstallment": "196036",
+        "totalNet": "563536",
+        "irrfStatus": "standard"
+      },
+      "derivation": [
+        "INSS = round2(411.1122 + 2995.73*0.14) = round2(830.5144) = 830.51",
+        "IRRF base = 7350.00 - 830.51 = 6519.49 -> pre = round2(6519.49*0.275 - 908.73) = round2(884.12975) = 884.13",
+        "Redutor = round2(978.62 - 0.133145*7350) = round2(0.00425) = 0.00",
+        "IRRF = 884.13; 2nd = 1960.36; totalNet = 5635.36; status = standard"
+      ]
+    },
+    {
+      "id": "BR-13-2026-PRORATED-6000-6M",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "br-decimo-terceiro/tools/verify.mjs"
+      ],
+      "input": {
+        "monthlyGross": "6000.00",
+        "monthsWorked": "6",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "300000",
+        "firstInstallment": "150000",
+        "inss": "24860",
+        "irrf": "0",
+        "secondInstallment": "125140",
+        "totalNet": "275140"
+      },
+      "derivation": [
+        "gross13th = 6000 * 6 / 12 = 3000.00, 1st = 1500.00",
+        "INSS = round2(121.575 + 115.3656 + 97.16*0.12) = round2(248.5998) = 248.60",
+        "IRRF base = 3000.00 - 607.20 = 2392.80 <= 2428.80 -> IRRF = 0",
+        "2nd = 3000 - 1500 - 248.60 = 1251.40; totalNet = 2751.40"
+      ]
+    },
+    {
+      "id": "BR-13-2026-PRORATED-10000-1M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "monthlyGross": "10000.00",
+        "monthsWorked": "1",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "83333",
+        "firstInstallment": "41667",
+        "inss": "6250",
+        "irrf": "0",
+        "secondInstallment": "35416",
+        "totalNet": "77083"
+      },
+      "derivation": [
+        "gross13th = round2(10000 * 1 / 12) = round2(833.3333...) = 833.33",
+        "1st installment = round2(833.33 / 2) = round2(416.665) = 416.67",
+        "INSS = round2(833.33 * 0.075) = round2(62.49975) = 62.50",
+        "IRRF base = 833.33 - 607.20 = 226.13 -> IRRF = 0",
+        "2nd = 833.33 - 416.67 - 62.50 = 354.16; totalNet = 770.83"
+      ]
+    },
+    {
+      "id": "BR-13-2026-ZERO-SALARY",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S1",
+        "br-decimo-terceiro/tools/verify.mjs"
+      ],
+      "input": {
+        "monthlyGross": "0.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "0",
+        "firstInstallment": "0",
+        "inss": "0",
+        "irrf": "0",
+        "secondInstallment": "0",
+        "totalNet": "0",
+        "netSharePct": "10000",
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "Zero gross produces zero installments, zero deductions, 0 net, and 100.00% net share guard without division by zero"
+      ]
+    },
+    {
+      "id": "BR-13-2026-MAX-SALARY-1000000",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-decimo-2026",
+      "evaluationDate": "2026-12-18",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "monthlyGross": "1000000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "100000000",
+        "firstInstallment": "50000000",
+        "inss": "98809",
+        "inssCeilingHit": true,
+        "irrfBase": "99901191",
+        "irrf": "27381955",
+        "secondInstallment": "22519236",
+        "totalNet": "72519236",
+        "irrfStatus": "standard"
+      },
+      "derivation": [
+        "gross13th = 1,000,000.00, INSS capped at 988.09",
+        "IRRF base = 999,011.91 -> IRRF = round2(999011.91*0.275 - 908.73) = round2(273819.54525) = 273819.55",
+        "2nd = 500000.00 - 988.09 - 273819.55 = 225192.36; totalNet = 725192.36"
+      ]
+    },
+    {
+      "id": "BR-13-2025-5000-NO-REDUTOR",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "br-decimo-2025",
+      "evaluationDate": "2025-12-20",
+      "sourceRefs": [
+        "S1",
+        "Portaria-MPS-MF-6-2025",
+        "MP-1294-2025"
+      ],
+      "input": {
+        "monthlyGross": "5000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "500000",
+        "firstInstallment": "250000",
+        "inss": "50960",
+        "irrfRedutor": "0",
+        "irrf": "31289",
+        "secondInstallment": "167751",
+        "totalNet": "417751",
+        "irrfStatus": "standard"
+      },
+      "derivation": [
+        "2025 INSS: 1518*0.075 + 1275.88*0.09 + 1396.95*0.12 + 809.17*0.14 = 113.85 + 114.8292 + 167.634 + 113.2838 = 509.597 -> 509.60",
+        "Simplified 607.20 > 509.60 -> IRRF base = 4392.80 -> IRRF = 312.89 (no Lei 15.270 redutor in 2025)",
+        "2nd = 5000 - 2500 - 509.60 - 312.89 = 1677.51; totalNet = 4177.51"
+      ]
+    },
+    {
+      "id": "BR-13-2025-MINWAGE-1518-12M",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2025",
+      "evaluationDate": "2025-12-20",
+      "sourceRefs": [
+        "Portaria-MPS-MF-6-2025"
+      ],
+      "input": {
+        "monthlyGross": "1518.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "totalGross": "151800",
+        "firstInstallment": "75900",
+        "inss": "11385",
+        "irrf": "0",
+        "secondInstallment": "64515",
+        "totalNet": "140415",
+        "irrfStatus": "exempt"
+      },
+      "derivation": [
+        "2025 minimum wage R$ 1,518.00 * 7.5% = 113.85 exact; IRRF = 0; 2nd = 645.15; net = 1404.15"
+      ]
+    },
+    {
+      "id": "BR-13-2025-10000-INSS-CAP",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-decimo-2025",
+      "evaluationDate": "2025-12-20",
+      "sourceRefs": [
+        "Portaria-MPS-MF-6-2025",
+        "MP-1294-2025"
+      ],
+      "input": {
+        "monthlyGross": "10000.00",
+        "monthsWorked": "12",
+        "dependents": "0"
+      },
+      "expected": {
+        "inss": "95163",
+        "inssCeilingHit": true,
+        "irrf": "157957",
+        "secondInstallment": "246880",
+        "totalNet": "746880"
+      },
+      "derivation": [
+        "2025 INSS capped at R$ 951.63 (ceiling R$ 8,157.41)",
+        "IRRF base = 9048.37 -> round2(9048.37*0.275 - 908.73) = round2(1579.57175) = 1579.57",
+        "2nd = 5000 - 951.63 - 1579.57 = 2468.80; totalNet = 7468.80"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "BR-13-AMOUNT-001: Non-negative BRL salary up to 1,000,000.00 with 2 decimal digits, rejecting decimal comma inflation and excess precision",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "100000000",
+      "grouped": [
+        "5,500.00",
+        550000
+      ],
+      "extra": [
+        [
+          "5500,50",
+          null
+        ],
+        [
+          "5500.123",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1621.00",
+          162100
+        ],
+        [
+          "1000000.00",
+          100000000
+        ],
+        [
+          "1000000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "monthlyGrossField": {
+        "basis": "BR-13-FIELD-SALARY-001: Invalid salary retracts totalNet and recovers cleanly",
+        "field": "monthlyGross",
+        "outputId": "totalNet",
+        "evaluationDate": "2026-12-18",
+        "valid": [
+          "5500.00",
+          473802
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "5500,50",
+            null
+          ],
+          [
+            "5500.123",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "5,500.00",
+            473802
+          ]
+        ]
+      },
+      "monthsWorkedField": {
+        "basis": "BR-13-FIELD-MONTHS-001: Qualifying avos must be integer 1..12",
+        "field": "monthsWorked",
+        "outputId": "totalNet",
+        "evaluationDate": "2026-12-18",
+        "valid": [
+          "12",
+          473802
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "13",
+            null
+          ],
+          [
+            "6.5",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "6",
+            252681
+          ]
+        ]
+      },
+      "dependentsField": {
+        "basis": "BR-13-FIELD-DEPENDENTS-001: Dependents must be integer 0..15",
+        "field": "dependents",
+        "outputId": "irrf",
+        "evaluationDate": "2026-12-18",
+        "valid": [
+          "0",
+          19047
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "16",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "2",
+            10178
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "irrfExemptRedutor2026": {
+        "basis": "BR-13-BOUNDARY-REDUTOR-5000: Lei 15.270/2025 exempt ceiling at R$ 5,000.00 vs taper band",
+        "field": "monthlyGross",
+        "outputId": "irrf",
+        "evaluationDate": "2026-12-18",
+        "before": [
+          "5000.00",
+          0
+        ],
+        "at": [
+          "5000.06",
+          1
+        ],
+        "after": [
+          "5000.08",
+          3
+        ]
+      },
+      "irrfRedutorTaperEnd2026": {
+        "basis": "BR-13-BOUNDARY-REDUTOR-7350: Lei 15.270/2025 taper drops to R$ 0.00 at R$ 7,350.00",
+        "field": "monthlyGross",
+        "outputId": "irrfRedutor",
+        "evaluationDate": "2026-12-18",
+        "before": [
+          "7349.00",
+          14
+        ],
+        "at": [
+          "7350.00",
+          0
+        ],
+        "after": [
+          "7351.00",
+          0
+        ]
+      },
+      "inssCeiling2026": {
+        "basis": "BR-13-BOUNDARY-INSS-CEILING-2026: Portaria MPS/MF nº 13/2026 ceiling flag flips strictly above R$ 8,475.55",
+        "field": "monthlyGross",
+        "outputId": "inssCeilingHit",
+        "evaluationDate": "2026-12-18",
+        "before": [
+          "8475.54",
+          false
+        ],
+        "at": [
+          "8475.55",
+          false
+        ],
+        "after": [
+          "8475.56",
+          true
+        ]
+      }
+    }
+  }
+}

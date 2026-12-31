@@ -3,14 +3,17 @@
 const el = id => document.getElementById(id);
 const storageKey = 'br-decimo-terceiro.language';
 const stateKey = 'br-decimo-terceiro.state.v1';
+const stateV2Key = 'br-decimo-terceiro.state.v2';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
-const { DEFAULT_CONFIG, normalizeConfig, computeDecimo } = globalThis.DecimoCalc;
+const { LAW_META, DEFAULT_CONFIG, normalizeConfig, isValidStateV2, computeDecimo } = globalThis.DecimoCalc;
+const CK = globalThis.CalculatorKit;
 
+let preserveExistingV2 = false;
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
@@ -41,13 +44,47 @@ function showToast(message, options = {}) {
   }, durationMs);
 }
 
+function toV2Record(cfg) {
+  return {
+    schemaVersion: 2,
+    monthlyGross: cfg.monthlyGross,
+    monthsWorked: cfg.monthsWorked,
+    dependents: cfg.dependents,
+    ruleYear: cfg.ruleYear
+  };
+}
+
 function loadState() {
   try {
+    const rawV2 = localStorage.getItem(stateV2Key);
+    if (rawV2 !== null) {
+      let parsedV2 = null;
+      try { parsedV2 = JSON.parse(rawV2); } catch {}
+      if (parsedV2 && typeof parsedV2 === 'object' && isValidStateV2(parsedV2)) {
+        return normalizeConfig(parsedV2);
+      }
+      // Preserve corrupt, invalid, or future-version v2 data untouched (no silent overwrite).
+      preserveExistingV2 = true;
+      const rawV1Fallback = localStorage.getItem(stateKey);
+      if (rawV1Fallback) {
+        const parsedFallback = JSON.parse(rawV1Fallback);
+        if (parsedFallback && typeof parsedFallback === 'object') return normalizeConfig(parsedFallback);
+      }
+      return normalizeConfig(DEFAULT_CONFIG);
+    }
+
     const raw = localStorage.getItem(stateKey);
     if (!raw) return normalizeConfig(DEFAULT_CONFIG);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_CONFIG);
-    return normalizeConfig(parsed);
+    const migratedCfg = normalizeConfig(parsed);
+    const candidate = JSON.stringify(toV2Record(migratedCfg));
+    if (localStorage.getItem(stateV2Key) === null) {
+      localStorage.setItem(stateV2Key, candidate);
+      const readBack = localStorage.getItem(stateV2Key);
+      if (readBack !== candidate) preserveExistingV2 = true;
+    }
+    return migratedCfg;
   } catch {
     return normalizeConfig(DEFAULT_CONFIG);
   }
@@ -56,6 +93,9 @@ function loadState() {
 function saveState() {
   try {
     localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    if (!preserveExistingV2) {
+      localStorage.setItem(stateV2Key, JSON.stringify(toV2Record(state)));
+    }
   } catch {
     // Ignore private mode or storage quota failures cleanly.
   }
@@ -259,7 +299,7 @@ function render() {
   if (document.activeElement !== salaryInput) {
     salaryInput.value = String(state.monthlyGross);
   }
-  el('salaryRange').value = String(Math.min(20000, Math.max(1621, state.monthlyGross)));
+  syncAmountRange(el('salaryRange'), state.monthlyGross, 1621, 20000, 50);
 
   const monthsInput = el('months');
   if (document.activeElement !== monthsInput) {
@@ -295,6 +335,19 @@ function render() {
   el('bdNet').textContent = formatBRL(res.totalNet);
   el('bdNetSub').textContent = fillText(t.bdNetPct, { pct: formatPct(res.netSharePct) });
   el('disclaimerShort').textContent = fillText(t.disclaimerShort, { year: state.ruleYear });
+
+  const reviewNoticeEl = el('reviewNotice');
+  if (reviewNoticeEl) {
+    const reviewStatus = CK && typeof CK.checkLawReviewDue === 'function'
+      ? CK.checkLawReviewDue(LAW_META)
+      : (res.reviewNotice || { due: false });
+    if (reviewStatus && reviewStatus.due) {
+      reviewNoticeEl.textContent = fillText(t.reviewDueNotice, { date: LAW_META.reviewDue });
+      reviewNoticeEl.hidden = false;
+    } else {
+      reviewNoticeEl.hidden = true;
+    }
+  }
 
   for (const btn of document.querySelectorAll('.rule-btn')) {
     btn.setAttribute('aria-pressed', btn.dataset.ruleYear === state.ruleYear ? 'true' : 'false');
@@ -404,3 +457,17 @@ undoBtn.onclick = () => {
 };
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

@@ -410,3 +410,118 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine calc.js exports LAW_META, stays free of duplicate tables, and matches all independent oracles', () => {
+  const CK = createRequire(import.meta.url)('../calc-kit.js');
+  const DESC = createRequire(import.meta.url)('../calc-descriptor.js');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const calcSource = read('calc.js');
+
+  for (const key of ['region', 'taxYear', 'effectiveFrom', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.ok(calc.LAW_META?.[key], 'Missing LAW_META.' + key);
+  }
+  assert.equal(calc.LAW_META.region, 'BR');
+  assert.equal(calc.LAW_META.reviewDue, DESC.LAW_META.reviewDue);
+  // Single source of truth: tax brackets come from calc-descriptor.js, not duplicated in calc.js.
+  for (const literal of ['1621.00', '8475.55', '988.09', '189.59', '607.20', '0.133145']) {
+    assert.ok(!calcSource.includes(literal), 'Duplicate tax constant found in calc.js: ' + literal);
+  }
+  // Independent oracle parity through both CalculatorKit engine and DecimoCalc adapter
+  const engine = CK.createCalculatorEngine(DESC);
+  for (const oc of oracleDoc.cases) {
+    const evalRes = engine.evaluate(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(evalRes.actionsAllowed, true, oc.id);
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const got = typeof evalRes.snapshot.outputs[k] === 'bigint'
+        ? evalRes.snapshot.outputs[k].toString()
+        : evalRes.snapshot.outputs[k];
+      assert.equal(got, want, `${oc.id}.${k} engine mismatch`);
+    }
+    const ruleYear = oc.ruleVersion === 'br-decimo-2025' ? '2025' : '2026';
+    const adapterRes = calc.computeDecimo({
+      monthlyGross: Number(oc.input.monthlyGross),
+      monthsWorked: Number(oc.input.monthsWorked),
+      dependents: Number(oc.input.dependents),
+      ruleYear
+    });
+    for (const [k, want] of Object.entries(oc.expected)) {
+      if (['irrfStatus', 'inssCeilingHit', 'usedSimplified'].includes(k)) {
+        assert.equal(adapterRes[k], want, `${oc.id}.${k} adapter mismatch`);
+      } else {
+        assert.equal(String(Math.round(adapterRes[k] * 100)), want, `${oc.id}.${k} adapter minor mismatch`);
+      }
+    }
+  }
+  // Legacy IEEE-754 ULP half-cent rounding fix regression (previously rounded down to 428992.18)
+  const ulpFix = calc.computeDecimo({ monthlyGross: 571989.58, monthsWorked: 9, dependents: 4, ruleYear: '2025' });
+  assert.equal(ulpFix.totalGross, 428992.19);
+  assert.equal(ulpFix.firstInstallment, 214496.10);
+  // LAW_META.reviewDue boundary behavior (keeps app open)
+  assert.equal(CK.checkLawReviewDue(calc.LAW_META, new Date('2027-01-01T12:00:00Z')).due, false);
+  assert.equal(CK.checkLawReviewDue(calc.LAW_META, new Date('2027-01-16T12:00:00Z')).due, true);
+});
+
+test('syncAmountRange keeps salaryRange anchored across high salaries and bounds (BR-DECIMO-TERCEIRO-P1-001)', () => {
+  const appCode = read('app.js');
+  const match = appCode.match(/function syncAmountRange[\s\S]*?\n\}/);
+  assert.ok(match, 'syncAmountRange helper must be preserved in app.js');
+  const syncAmountRange = runInNewContext(`(${match[0]})`);
+  const range = { min: '1621', max: '20000', step: '50', value: '5500' };
+  syncAmountRange(range, 35000, 1621, 20000, 50);
+  assert.equal(range.value, '35000');
+  const stepLeft = Number(range.value) - Number(range.step);
+  assert.equal(stepLeft, 34950);
+  syncAmountRange(range, stepLeft, 1621, 20000, 50);
+  const stepRight = Number(range.value) + Number(range.step);
+  assert.equal(stepRight, 35000);
+  assert.equal(Number(range.step), 50);
+});
+
+test('non-destructive v1 <-> v2 state migration preserves corrupt/future v2 and supports rollback', () => {
+  const appCode = read('app.js');
+  const match = appCode.match(/function toV2Record[\s\S]*?\nfunction saveState\(\)[\s\S]*?\n\}/);
+  assert.ok(match, 'loadState/saveState migration helpers must exist in app.js');
+  const runHarness = initial => {
+    const store = new Map(Object.entries(initial));
+    const ls = {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k)
+    };
+    const ctx = {
+      localStorage: ls,
+      stateKey: 'br-decimo-terceiro.state.v1',
+      stateV2Key: 'br-decimo-terceiro.state.v2',
+      DEFAULT_CONFIG: calc.DEFAULT_CONFIG,
+      normalizeConfig: calc.normalizeConfig,
+      isValidStateV2: calc.isValidStateV2,
+      preserveExistingV2: false,
+      state: null
+    };
+    runInNewContext(`${match[0]}\nstate = loadState();`, ctx);
+    return { store, ctx };
+  };
+  // 1. v1 migrates non-destructively to v2 while keeping v1 intact
+  const h1 = runHarness({
+    'br-decimo-terceiro.state.v1': JSON.stringify({ schemaVersion: 1, monthlyGross: 5234.56, monthsWorked: 10, dependents: 2, ruleYear: '2026' })
+  });
+  assert.equal(h1.ctx.state.monthlyGross, 5234.56);
+  assert.equal(JSON.parse(h1.store.get('br-decimo-terceiro.state.v2')).schemaVersion, 2);
+  assert.equal(JSON.parse(h1.store.get('br-decimo-terceiro.state.v1')).monthlyGross, 5234.56);
+  // 2. Corrupt v2 is preserved untouched (never overwritten from v1)
+  const h2 = runHarness({
+    'br-decimo-terceiro.state.v1': JSON.stringify({ schemaVersion: 1, monthlyGross: 4000, monthsWorked: 12, dependents: 0, ruleYear: '2026' }),
+    'br-decimo-terceiro.state.v2': '{corrupt'
+  });
+  assert.equal(h2.store.get('br-decimo-terceiro.state.v2'), '{corrupt');
+  assert.equal(h2.ctx.preserveExistingV2, true);
+  assert.equal(h2.ctx.state.monthlyGross, 4000);
+  // 3. Future v3 schema is preserved untouched
+  const futurePayload = JSON.stringify({ schemaVersion: 3, monthlyGross: 9000, monthsWorked: 12, dependents: 1, ruleYear: '2026', extra: 'keep' });
+  const h3 = runHarness({
+    'br-decimo-terceiro.state.v1': JSON.stringify({ schemaVersion: 1, monthlyGross: 4000, monthsWorked: 12, dependents: 0, ruleYear: '2026' }),
+    'br-decimo-terceiro.state.v2': futurePayload
+  });
+  assert.equal(h3.store.get('br-decimo-terceiro.state.v2'), futurePayload);
+  assert.equal(h3.ctx.preserveExistingV2, true);
+});
